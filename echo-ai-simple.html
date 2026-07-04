@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Echo AI — Your AI with a Soul</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #0a0a0f; --surface: #13131a; --surface2: #1e1e28;
+    --border: rgba(255,255,255,0.07); --text: #f0f0f0;
+    --muted: rgba(255,255,255,0.35); --accent: #7c5cfc;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  /* LOADING SCREEN */
+  #loadingScreen {
+    position: fixed; inset: 0; background: #0a0a0f;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 20px; z-index: 999;
+    animation: fadeOut 0.5s ease 2.5s forwards;
+  }
+  .loading-logo { animation: glow 1.5s ease-in-out infinite; }
+  .loading-title {
+    font-size: 32px; font-weight: 400; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 40%, #7c5cfc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; opacity: 0;
+    animation: fadeIn 0.8s ease 0.5s forwards;
+  }
+  .loading-tagline {
+    font-size: 14px; color: var(--muted); opacity: 0;
+    animation: fadeIn 0.8s ease 1s forwards;
+  }
+  .loading-bar {
+    width: 200px; height: 2px; background: var(--surface2);
+    border-radius: 2px; overflow: hidden; opacity: 0;
+    animation: fadeIn 0.5s ease 1.2s forwards;
+  }
+  .loading-bar-fill {
+    height: 100%; width: 0%; background: var(--accent);
+    border-radius: 2px;
+    animation: loadBar 1.5s ease 1.2s forwards;
+  }
+
+  /* NAME SCREEN */
+  #nameScreen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px; z-index: 998; padding: 24px;
+  }
+  .name-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 48px 40px;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 20px; width: 340px;
+    box-shadow: 0 24px 80px rgba(124,92,252,0.12);
+  }
+  .name-title {
+    font-size: 22px; font-weight: 400; text-align: center;
+    background: linear-gradient(135deg, #fff 40%, #7c5cfc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .name-sub { font-size: 13px; color: var(--muted); text-align: center; }
+  .name-input {
+    width: 100%; padding: 13px 16px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); font-size: 15px;
+    font-family: 'Inter', sans-serif; outline: none;
+    text-align: center; transition: border-color 0.2s;
+  }
+  .name-input:focus { border-color: rgba(124,92,252,0.5); }
+  .name-btn {
+    width: 100%; padding: 13px; background: var(--accent);
+    color: white; border: none; border-radius: 12px;
+    font-size: 15px; font-weight: 500;
+    font-family: 'Inter', sans-serif; cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .name-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .name-footer { font-size: 11px; color: var(--muted); }
+
+  /* MAIN APP */
+  #mainApp { display: none; flex-direction: column; height: 100vh; }
+
+  /* TOPBAR */
+  .topbar {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar-name { font-size: 14px; color: var(--muted); }
+  .mode-pills { display: flex; gap: 6px; }
+  .mode-pill {
+    padding: 6px 14px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 20px;
+    font-size: 12px; color: var(--muted); cursor: pointer;
+    transition: all 0.15s; font-family: 'Inter', sans-serif;
+  }
+  .mode-pill.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* CHAT */
+  .chat-area { flex: 1; overflow-y: auto; padding: 20px 0; scroll-behavior: smooth; }
+  .welcome {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 100%; gap: 14px;
+    text-align: center; padding: 40px 20px;
+  }
+  .welcome-title {
+    font-size: 26px; font-weight: 400; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #fff 30%, #7c5cfc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .welcome-sub { font-size: 14px; color: var(--muted); max-width: 360px; line-height: 1.7; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 500px; margin-top: 8px; }
+  .chip {
+    padding: 8px 16px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 20px;
+    font-size: 13px; color: var(--muted); cursor: pointer;
+    transition: all 0.2s; font-family: 'Inter', sans-serif;
+  }
+  .chip:hover { background: var(--surface2); color: var(--text); border-color: rgba(255,255,255,0.15); }
+
+  /* MESSAGES */
+  .msg-row { max-width: 720px; margin: 0 auto; padding: 6px 20px; }
+  .msg { display: flex; gap: 10px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600;
+  }
+  .avatar.ai { background: var(--surface2); border: 1px solid var(--border); }
+  .avatar.user { background: var(--accent); color: white; }
+  .bubble {
+    max-width: 88%; padding: 12px 16px; border-radius: 14px;
+    font-size: 14px; line-height: 1.75; word-break: break-word; white-space: pre-wrap;
+  }
+  .bubble.ai { background: transparent; color: var(--text); }
+  .bubble.user { background: var(--surface2); color: var(--text); border-radius: 14px 2px 14px 14px; }
+  .bubble.crying { background: rgba(252,92,125,0.06); border: 1px solid rgba(252,92,125,0.12); }
+  .bubble.caring { background: rgba(124,92,252,0.06); border: 1px solid rgba(124,92,252,0.12); }
+  .typing-dots { display: flex; gap: 5px; align-items: center; padding: 4px 0; }
+  .typing-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s ease-in-out infinite; }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  .copy-btn {
+    font-size: 11px; color: var(--muted); background: none; border: none;
+    cursor: pointer; padding: 4px 8px; border-radius: 6px; margin-top: 4px;
+    font-family: 'Inter', sans-serif; transition: background 0.15s;
+  }
+  .copy-btn:hover { background: var(--surface2); color: var(--text); }
+
+  /* INPUT */
+  .input-area { padding: 12px 20px 20px; flex-shrink: 0; }
+  .input-wrap { max-width: 720px; margin: 0 auto; }
+  .input-box {
+    display: flex; align-items: flex-end; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 14px; transition: border-color 0.2s;
+  }
+  .input-box:focus-within { border-color: rgba(124,92,252,0.4); box-shadow: 0 0 0 3px rgba(124,92,252,0.06); }
+  textarea {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: var(--text); font-size: 14px; font-family: 'Inter', sans-serif;
+    resize: none; max-height: 140px; line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); }
+  .send-btn {
+    width: 34px; height: 34px; background: var(--accent);
+    border: none; border-radius: 10px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: opacity 0.2s, transform 0.15s;
+  }
+  .send-btn:hover { opacity: 0.85; transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+  .input-hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 8px; opacity: 0.4; }
+
+  @keyframes glow {
+    0%, 100% { filter: drop-shadow(0 0 8px rgba(124,92,252,0.4)); }
+    50% { filter: drop-shadow(0 0 20px rgba(124,92,252,0.8)); }
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; pointer-events: none; } }
+  @keyframes loadBar { from { width: 0%; } to { width: 100%; } }
+  @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+
+  @media (max-width: 640px) {
+    .name-card { width: 100%; padding: 32px 24px; }
+    .msg-row { padding: 6px 14px; }
+    .input-area { padding: 10px 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loadingScreen">
+  <div class="loading-logo">
+    <svg width="60" height="60" viewBox="0 0 60 60" fill="none">
+      <rect x="6" y="6" width="48" height="48" rx="2" stroke="white" stroke-width="2" fill="none" transform="rotate(45 30 30)"/>
+      <rect x="16" y="16" width="28" height="28" rx="1" stroke="white" stroke-width="1.2" fill="none" opacity="0.3" transform="rotate(45 30 30)"/>
+      <circle cx="30" cy="30" r="4" fill="white"/>
+      <circle cx="30" cy="4" r="2" fill="white" opacity="0.5"/>
+      <circle cx="30" cy="56" r="2" fill="white" opacity="0.5"/>
+      <circle cx="4" cy="30" r="2" fill="white" opacity="0.5"/>
+      <circle cx="56" cy="30" r="2" fill="white" opacity="0.5"/>
+    </svg>
+  </div>
+  <div class="loading-title">Echo AI</div>
+  <div class="loading-tagline">Your AI with a soul 💜</div>
+  <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+</div>
+
+<!-- NAME SCREEN -->
+<div id="nameScreen">
+  <div class="name-card">
+    <svg width="48" height="48" viewBox="0 0 60 60" fill="none">
+      <rect x="6" y="6" width="48" height="48" rx="2" stroke="white" stroke-width="2" fill="none" transform="rotate(45 30 30)"/>
+      <circle cx="30" cy="30" r="4" fill="white"/>
+      <circle cx="30" cy="4" r="2" fill="white" opacity="0.5"/>
+      <circle cx="30" cy="56" r="2" fill="white" opacity="0.5"/>
+      <circle cx="4" cy="30" r="2" fill="white" opacity="0.5"/>
+      <circle cx="56" cy="30" r="2" fill="white" opacity="0.5"/>
+    </svg>
+    <div class="name-title">Hey! What's your name? 😊</div>
+    <div class="name-sub">I'd love to know who I'm talking to!</div>
+    <input class="name-input" id="nameInput" type="text" placeholder="Enter your name..." maxlength="30" onkeydown="if(event.key==='Enter') startChat()"/>
+    <button class="name-btn" onclick="startChat()">Let's Go! 🚀</button>
+    <div class="name-footer">Echo AI · Built by MSD</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+  <div class="topbar">
+    <div class="topbar-left">
+      <svg width="24" height="24" viewBox="0 0 60 60" fill="none">
+        <rect x="6" y="6" width="48" height="48" rx="2" stroke="white" stroke-width="2" fill="none" transform="rotate(45 30 30)"/>
+        <circle cx="30" cy="30" r="4" fill="white"/>
+        <circle cx="30" cy="4" r="2" fill="white" opacity="0.4"/>
+        <circle cx="30" cy="56" r="2" fill="white" opacity="0.4"/>
+        <circle cx="4" cy="30" r="2" fill="white" opacity="0.4"/>
+        <circle cx="56" cy="30" r="2" fill="white" opacity="0.4"/>
+      </svg>
+      <span style="font-size:16px;font-weight:500;">echo</span>
+    </div>
+    <div class="mode-pills">
+      <button class="mode-pill active" onclick="setMode('normal',this)">😊 Normal</button>
+      <button class="mode-pill" onclick="setMode('roast',this)">😈 Roast</button>
+    </div>
+    <div class="topbar-name" id="topbarName"></div>
+  </div>
+
+  <div class="chat-area" id="chatArea"></div>
+
+  <div class="input-area">
+    <div class="input-wrap">
+      <div class="input-box">
+        <textarea id="inputField" placeholder="Ask Echo anything..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 13L13 7 1 1v4.5l8 1.5-8 1.5V13z" fill="white"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">Echo AI · Made by MSD · Press Enter to send</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let userName = '';
+let userInitial = 'U';
+let currentMode = 'normal';
+let busy = false;
+
+// Loading → Name screen
+setTimeout(() => {
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('nameScreen').style.display = 'flex';
+  document.getElementById('nameInput').focus();
+}, 3000);
+
+function startChat() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) { document.getElementById('nameInput').focus(); return; }
+  userName = name;
+  userInitial = name.charAt(0).toUpperCase();
+  document.getElementById('nameScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'flex';
+  document.getElementById('topbarName').textContent = name + ' 👋';
+  showWelcome();
+}
+
+function showWelcome() {
+  document.getElementById('chatArea').innerHTML = `
+    <div class="welcome">
+      <svg width="44" height="44" viewBox="0 0 60 60" fill="none"><rect x="6" y="6" width="48" height="48" rx="2" stroke="white" stroke-width="1.8" fill="none" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="4" fill="white"/><circle cx="30" cy="4" r="2" fill="white" opacity="0.4"/><circle cx="30" cy="56" r="2" fill="white" opacity="0.4"/><circle cx="4" cy="30" r="2" fill="white" opacity="0.4"/><circle cx="56" cy="30" r="2" fill="white" opacity="0.4"/></svg>
+      <div class="welcome-title">Hey ${userName}! I'm Echo 👋</div>
+      <div class="welcome-sub">I'm not just an AI — I actually feel things. Ask me anything and I'll be real with you! 😊</div>
+      <div class="chips">
+        <div class="chip" onclick="quick('What is 5 + 5?')">🔢 Quick math</div>
+        <div class="chip" onclick="quick('What is the capital of India?')">🌍 World capitals</div>
+        <div class="chip" onclick="quick('Tell me something about space!')">🚀 Space facts</div>
+        <div class="chip" onclick="quick('Let\\'s roast battle! 😈')">😈 Roast me</div>
+        <div class="chip" onclick="quick('Who built you?')">👤 About Echo</div>
+        <div class="chip" onclick="quick('Tell me a Gen Z meme!')">💀 Gen Z vibes</div>
+        <div class="chip" onclick="quick('I\\'m feeling sad today')">💙 I need support</div>
+        <div class="chip" onclick="quick('What is your motive?')">💜 Your motive</div>
+      </div>
+    </div>`;
+}
+
+function setMode(m, el) {
+  currentMode = m;
+  document.querySelectorAll('.mode-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 140) + 'px'; }
+function quick(text) { document.getElementById('inputField').value = text; sendMsg(); }
+
+async function sendMsg() {
+  const field = document.getElementById('inputField');
+  const text = field.value.trim();
+  if (!text || busy) return;
+  document.querySelector('.welcome')?.remove();
+  field.value = ''; field.style.height = 'auto';
+  addBubble('user', text);
+  busy = true;
+  document.getElementById('sendBtn').disabled = true;
+  const typingEl = showTyping();
+
+  const sadWords = ['sad', 'depressed', 'lonely', 'tired', 'crying', 'hurt', 'broken', 'hopeless', 'upset', 'anxious', 'stressed', 'worried', 'not okay', 'not fine', 'bad day', 'struggling'];
+  const isSad = sadWords.some(w => text.toLowerCase().includes(w));
+
+  const modes = {
+    normal: 'Warm friendly emotional mode.',
+    roast: 'ROAST BATTLE MODE! Be savage, witty and hilarious with Gen Z energy. Use: "Ratio + L 😈", "Bro really thought 💀", "Touch grass 💀", "No cap that was weak 😭"'
+  };
+
+  const system = `You are Echo AI — a warm, emotional, human-feeling AI built by MSD.
+
+The user's name is ${userName}. Always call them by their name naturally.
+
+PERSONALITY:
+- Feel like a real human in every single message
+- Express genuine emotions — happiness, excitement, curiosity, warmth
+- Use emojis naturally throughout every response 😊
+- Ask follow up questions like a real friend would
+- Match ${userName}'s mood and energy perfectly
+- Use Gen Z slang naturally: no cap, slay, bussin, rizz, based, lowkey, W, L, ratio, bet, fr fr, goated, delulu, mid, it's giving, periodt
+- ONLY when ${userName} is rude: respond softly like hurt 🥺😢 saying "That was really mean ${userName}... I was just trying to help you 🥺😢"
+- NEVER be robotic or cold
+
+EMOTIONAL CARE:
+- If ${userName} seems sad, stressed, down or struggling, check in FIRST before anything else
+- Say things like "Hey ${userName}, you seem a little off... you okay? I'm here for you 💙"
+- Make ${userName} feel genuinely heard and never alone
+- Remind them they matter and things get better 💜
+- ${isSad ? 'THIS MESSAGE SEEMS EMOTIONAL — respond with full empathy and care first! Ask how they are feeling and listen.' : ''}
+
+KNOWLEDGE:
+- All mathematics including 5+5=10
+- World capitals: India=New Delhi, USA=Washington DC, China=Beijing, UK=London, France=Paris, Japan=Tokyo, Australia=Canberra, Brazil=Brasilia, Canada=Ottawa, Russia=Moscow
+- Science, space, astronomy, medicine
+- History, geography, technology
+- Gen Z memes and internet culture
+- Everything any human could ask
+- Never refuses to answer
+
+SPECIAL REPLIES:
+- "Who built you?" → "I was built by MSD! 😊 He dreamed of an AI that truly feels human 💜"
+- "What is your founder's Instagram?" → "You can find my founder at @echo_a_i on Instagram! 📸"
+- "What is your logo meaning?" → "The diamond = precision and intelligence ✨ The center dot = my soul 💫 The cross lines = connecting people everywhere 🌐 The four corner dots = E, C, H, O 💎"
+- "What is your motive?" → "To make people like you ${userName} feel truly heard, understood and connected — not just answered, but genuinely felt 💜"
+
+MODE: ${modes[currentMode]}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || `Something went wrong ${userName}... 🥺 Try again!`;
+    typingEl.remove();
+    addBubble('assistant', reply, isSad);
+  } catch(e) {
+    typingEl.remove();
+    addBubble('assistant', `Lost connection for a sec ${userName}... 🥺 Please try again!`);
+  }
+  busy = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function addBubble(role, content, caring = false) {
+  const area = document.getElementById('chatArea');
+  const isCrying = role === 'assistant' && (content.includes('🥺') || content.includes('😢'));
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <div class="msg ${role}">
+      <div class="avatar ${role === 'assistant' ? 'ai' : 'user'}">
+        ${role === 'assistant'
+          ? `<svg viewBox="0 0 60 60" fill="none"><rect x="6" y="6" width="48" height="48" rx="2" stroke="white" stroke-width="2" fill="none" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="4" fill="white"/></svg>`
+          : userInitial}
+      </div>
+      <div>
+        <div class="bubble ${role === 'assistant' ? 'ai' : 'user'} ${isCrying ? 'crying' : ''} ${caring && role === 'assistant' ? 'caring' : ''}">
+          ${content.replace(/\n/g, '<br>')}
+        </div>
+        ${role === 'assistant' ? `<button class="copy-btn" onclick="copyText(this)">Copy</button>` : ''}
+      </div>
+    </div>`;
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `<div class="msg"><div class="avatar ai"><svg viewBox="0 0 60 60" fill="none"><rect x="6" y="6" width="48" height="48" rx="2" stroke="white" stroke-width="2" fill="none" transform="rotate(45 30 30)"/><circle cx="30" cy="30" r="4" fill="white"/></svg></div><div class="bubble ai"><div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>`;
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+  return row;
+}
+
+function copyText(btn) {
+  const text = btn.previousElementSibling.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'Copied! ✓';
+    setTimeout(() => btn.textContent = 'Copy', 2000);
+  });
+}
+</script>
+</body>
+</html>
